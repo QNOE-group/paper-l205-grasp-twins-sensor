@@ -19,6 +19,7 @@ NOTEBOOKS = [
     "05-02-dynamic-characterization.ipynb",
     "s02-sensor-calibration.ipynb",
     "s03-training-characterization.ipynb",
+    "s04-interference-studies.ipynb",
 ]
 
 if __name__ == "__main__":
