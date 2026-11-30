@@ -15,8 +15,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-In VS Code, run the notebooks with the `.venv` interpreter. This interpreter has the kernel name "TWINS Gas Sensing".
-The system Python cannot load the pickled models correctly, because it has an older version of scikit-learn.
+In VS Code, run the notebooks with the `.venv` interpreter.
 
 ## Run
 
@@ -37,11 +36,32 @@ notebooks use.
 
 Then, `05-02` reads the results of the two configurations.
 
-**Table S2** is about the ratio of synthetic training spectra. No file contains the data for this table. To get
-these data, do these steps for each of these values of `synthetic_sample_ratio`: 0, 0.05, 0.1, 0.2 and 0.5.
+`s04` uses the HITRAN data in `HITRAN/`. These data include the wavenumbers from 470 cm⁻¹ to 2580 cm⁻¹. This range is
+large enough for `t1`, `t3` and `t4`, but not for `t2`. For `t2`, `s04` downloads the HITRAN data again and replaces
+the files in `HITRAN/`. This download needs an internet connection.
+
+For Tables S2 and S3, set `configuration = "t1"`. No file contains the data for these tables.
+
+**Table S2** is about the spectral range of the model. Do these steps for each value of `spectral_range`, in this
+sequence: `(750, 2200)`, `(850, 1150)`, `(1150, 1450)` and `(850, 1450)`.
+
+1. Set `spectral_range` to the value.
+2. Run `00-02` again.
+3. Read the sensitivity, the cross-sensitivity, the LOD and the bias in the first output below "Inspect regression
+   model".
+
+Each run of `00-02` replaces `models/ridge-isopropanol-ethanol-t1.pkl`. Do the value of the manuscript,
+`(850, 1450)`, last. Then `models/` contains the model of the manuscript again.
+
+**Table S3** is about the ratio of synthetic training spectra. Do these steps for each value of
+`synthetic_sample_ratio`, in this sequence: 0, 0.05, 0.1, 0.5 and 0.2.
 
 1. Set `synthetic_sample_ratio` to the value.
 2. Run `00-02`, `00-03` and `04` again, in this sequence.
+3. Read the values in the output of `04`. For the selectivity, use the lower limit in the parentheses.
+
+These notebooks replace the `t1` models in `models/` and the figure file of `04` in `../Figures/`. Do the value of
+the manuscript, 0.2, last. Then these files agree with the manuscript again.
 
 ## Notebooks and figures
 
@@ -61,6 +81,7 @@ notebooks have no figure.
 | `05-02-dynamic-characterization` | **5** | Shows the step response and the LOD for different response times. Compares 20 cm⁻¹ with 50 cm⁻¹. |
 | `s02-sensor-calibration` | **S2** | Shows the PID calibration, the validation with ethylene and the saturation |
 | `s03-training-characterization` | **S3** | Shows the training data, the noise covariance and the model weights |
+| `s04-interference-studies` | **S4** | Calculates the absorbance of H₂O and CO₂ with HITRAN data. Uses the model to calculate the prediction bias that these gases cause. |
 
 The notebooks save the figures to `../Figures/<notebook>-<configuration>.svg`. But `05-02` writes its figure to
 `05-dynamic-characterization-t1-t2.svg`.
@@ -91,8 +112,8 @@ These items do not come from the code:
      synthetic samples approximately 70% of the training weight.
 3. **Filter** (`00-03`). The filter is a Kalman filter with a constant gain. This filter is the same as an
    exponential moving average. The target rise time sets the gain.
-4. **Evaluate** (`02`–`05`, `s02`–`s03`). Use the model and the filter on the held-out testing dataset. `s03` uses
-   them on the training dataset.
+4. **Evaluate** (`02`–`05`, `s02`–`s04`). Use the model and the filter on the held-out testing dataset. `s03` uses
+   them on the training dataset. `s04` uses the model on calculated absorbance changes of H₂O and CO₂.
 
 The pipeline uses only *settled* spectra. It also removes the samples above the cutoff concentration. The result is
 the "screened testing dataset" of the manuscript.
@@ -105,7 +126,8 @@ the "screened testing dataset" of the manuscript.
 | `processing.py` | Helper functions that different notebooks use: settling detection, spectral broadening, and scaling between PID and cell |
 | `notebook_runner.py` | Runs all notebooks in the correct sequence |
 | `datasets/` | Measurements in `.npz` and `.yaml` files. They were recorded outside this repository. The size is approximately 400 MB. The notebooks use only 62F, 64F, 66F and 71F–76F. |
-| `NIST/` | Reference absorption spectra |
+| `NIST/` | Reference absorption spectra from NIST in JCAMP-DX files. These are external reference data. All files except `water.jdx` come from the NIST Quantitative Infrared Database. |
+| `HITRAN/` | Line lists of H₂O and CO₂ from the HITRAN database. These are external reference data. `s04` downloads them with HAPI (`hitran-api`). Each gas has a `.data` file, a `.header` file and a `.yaml` file. The `.yaml` file gives the isotopologue IDs, the wavenumber range, the HAPI version and the download date. If a file is missing, `s04` downloads the line list again. It also downloads it again if the `.yaml` file has different isotopologue IDs or a range that is too small. |
 | `PID/` | PID calibration with ethylene |
 | `models/` | The notebooks `00-01` to `00-03` write to this folder. |
 | `results/` | `05-01` writes to this folder. `05-02` reads from this folder. |
